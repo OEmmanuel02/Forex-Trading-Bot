@@ -1,0 +1,15 @@
+# Compiled MetaTrader files
+*.ex5
+*.ex4
+
+# Compiler and application logs
+*.log
+Logs/
+
+# Temporary files
+*.tmp
+*.bak
+*.old
+
+# Testing and optimisation output
+Tester/
