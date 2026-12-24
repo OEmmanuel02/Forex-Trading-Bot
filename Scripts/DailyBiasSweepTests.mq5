@@ -6,42 +6,60 @@
 
 void CheckResult(const bool condition, const string name, int &failures)
   {
-   if(condition)
-      PrintFormat("PASS | %s", name);
-   else
+   PrintFormat("ASSERT | %s | result=%s",
+               name, condition ? "PASS" : "FAIL");
+   if(!condition)
      {
-      PrintFormat("FAIL | %s", name);
       failures++;
      }
   }
 
-void OnStart()
+int OnStart()
   {
+   Print("DAILYBIAS TEST: OnStart entered successfully");
+
    CTradeLogger logger;
+   Print("DAILYBIAS TEST: immediately before CDailyBias bias construction");
    CDailyBias bias;
+   Print("DAILYBIAS TEST: immediately after CDailyBias bias construction");
+
    DailyBiasConfig config;
    int failures = 0;
    bias.SetDefaultConfig(config);
    config.sweepTolerancePoints = 2.0;
 
+   Print("DAILYBIAS TEST: immediately before CDailyBias invalidBias construction");
    CDailyBias invalidBias;
+   Print("DAILYBIAS TEST: immediately after CDailyBias invalidBias construction");
+
    DailyBiasConfig invalidConfig;
    invalidBias.SetDefaultConfig(invalidConfig);
    invalidConfig.sweepTolerancePoints = -1.0;
-   CheckResult(!invalidBias.Configure(_Symbol, invalidConfig, logger),
+
+   Print("DAILYBIAS TEST: before first Configure() call (invalid tolerance case)");
+   bool invalidConfigureResult = invalidBias.Configure(_Symbol, invalidConfig, logger);
+   PrintFormat("DAILYBIAS TEST: after first Configure() call | result=%s",
+               invalidConfigureResult ? "true" : "false");
+
+   Print("DAILYBIAS TEST: before first test assertion");
+   CheckResult(!invalidConfigureResult,
                "negative sweep tolerance is rejected", failures);
 
-   if(!bias.Configure(_Symbol, config, logger))
+   Print("DAILYBIAS TEST: before valid Configure() call");
+   bool configureResult = bias.Configure(_Symbol, config, logger);
+   PrintFormat("DAILYBIAS TEST: after valid Configure() call | result=%s",
+               configureResult ? "true" : "false");
+   if(!configureResult)
      {
       PrintFormat("FAIL | configure sweep test for symbol %s", _Symbol);
-      return;
+      return 1;
      }
 
    double point = 0.0;
    if(!SymbolInfoDouble(_Symbol, SYMBOL_POINT, point) || point <= 0.0)
      {
       Print("FAIL | read symbol point size");
-      return;
+      return 2;
      }
 
    double highLevel = 1.10000;
@@ -103,5 +121,6 @@ void OnStart()
    CheckResult(observation.wickBeyond && observation.closeBeyond &&
                !observation.wickOnly, "low candle close beyond", failures);
 
-   PrintFormat("DailyBias sweep tests complete | failures=%d", failures);
+   PrintFormat("DAILYBIAS TEST: all tests finished | failures=%d", failures);
+   return (failures == 0) ? 0 : 3;
   }
